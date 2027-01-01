@@ -143,7 +143,7 @@ function renderWorkout(){
         const caption=document.createElement("small");caption.textContent=label;
         const adjust=document.createElement("div");adjust.className="target-adjust";
         const minus=document.createElement("button");minus.type="button";minus.textContent="−";minus.setAttribute("aria-label","Giảm "+label.toLowerCase());
-        const amount=document.createElement("strong");amount.textContent=value;
+        const amount=document.createElement("strong");amount.textContent=field==="reps"&&ex.reps==="2–3"?"2–3":value;
         const plus=document.createElement("button");plus.type="button";plus.textContent="+";plus.setAttribute("aria-label","Tăng "+label.toLowerCase());
         minus.disabled=value<=min;plus.disabled=value>=max;
         minus.addEventListener("click",()=>changeTarget(ex.key,field,Math.max(min,value-1)));
