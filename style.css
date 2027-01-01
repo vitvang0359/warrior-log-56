@@ -102,3 +102,11 @@ footer span{color:var(--orange);padding:0 8px}
 .target-adjust button:disabled{opacity:.28;cursor:not-allowed}.text-button:disabled{opacity:.35;cursor:not-allowed;text-decoration:none}
 
 .sync-status{display:inline-block;margin-top:4px;color:var(--green);font-size:10px}.sync-status.sync-error{color:#ff9b78}
+
+.wake-panel{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:-20px 0 48px;padding:20px 22px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--orange)}
+.wake-panel h2{font-size:20px}.wake-panel p:not(.eyebrow){margin:7px 0 3px;color:var(--text);font-size:12px}.wake-panel small{color:var(--muted);font-size:10px}
+.workout-tools{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 12px;color:var(--muted);font-size:10px}
+.secondary-button,.exercise-manage button{border:1px solid var(--line);background:#252830;color:var(--text);padding:7px 10px;border-radius:3px;font-size:10px}
+.exercise-manage{display:flex;gap:6px;margin-left:auto}.exercise-manage button:last-child{color:#ff9b78}
+.exercise-head{flex-wrap:wrap}
+@media(max-width:600px){.wake-panel{align-items:flex-start;flex-direction:column}.wake-panel .primary-button{width:100%}.workout-tools{align-items:flex-start;flex-direction:column}.exercise-manage{width:100%;justify-content:flex-end}}
