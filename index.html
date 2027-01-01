@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101114">
+  <meta name="description" content="Nhật ký chiến đấu – 56 ngày. Theo dõi từng hiệp, từng bài và tiến độ tập luyện.">
+  <title>Nhật ký chiến đấu — 56 ngày</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Nhật ký chiến đấu">
+        <span class="brand-mark">W</span>
+        <span>WARRIOR <b>LOG</b></span>
+      </a>
+      <div class="topbar-right">
+        <span class="live-dot"></span>
+        <span class="topbar-label">56 DAYS CHALLENGE</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">KỶ LUẬT TẠO NÊN KHÁC BIỆT</p>
+          <h1>NHẬT KÝ<br><span>CHIẾN ĐẤU.</span></h1>
+          <p class="hero-subtitle">56 ngày. Từng hiệp một. Hoàn thành mục tiêu của chính mình.</p>
+          <div class="hero-meta">
+            <span><strong>08</strong> TUẦN</span>
+            <i></i>
+            <span><strong>05:00–05:30</strong> MỖI SÁNG</span>
+          </div>
+        </div>
+        <div class="hero-image" role="img" aria-label="Vận động viên đang tập luyện">
+          <div class="image-shade"></div>
+          <div class="hero-stamp"><span>56</span><small>DAY<br>CHALLENGE</small></div>
+        </div>
+      </section>
+
+      <section class="dashboard">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">BẢNG THEO DÕI</p>
+            <h2>Hành trình của bạn</h2>
+          </div>
+          <label class="profile-picker">
+            <span>HỒ SƠ</span>
+            <select id="profileSelect" aria-label="Chọn hồ sơ">
+              <option value="person1">Người tập 1</option>
+              <option value="person2">Người tập 2</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card stat-main">
+            <span class="stat-label">TIẾN ĐỘ TỔNG</span>
+            <div class="progress-line"><span id="overallBar"></span></div>
+            <div class="stat-bottom"><strong id="overallPercent">0%</strong><span id="completedDays">0 / 56 ngày</span></div>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">NGÀY ĐANG XEM</span>
+            <strong class="stat-number" id="currentDay">01</strong>
+            <span class="stat-note" id="currentWeek">TUẦN 01 / 08</span>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">HIỆP ĐÃ XONG</span>
+            <strong class="stat-number" id="completedSets">0</strong>
+            <span class="stat-note">TÍNH TRÊN TOÀN BỘ 56 NGÀY</span>
+          </article>
+        </div>
+      </section>
+
+      <section class="tracker-section">
+        <div class="section-heading tracker-heading">
+          <div>
+            <p class="eyebrow">CHỌN NGÀY TẬP</p>
+            <h2>Lịch chiến đấu</h2>
+          </div>
+          <div class="week-control">
+            <button id="prevWeek" class="arrow-btn" aria-label="Tuần trước">←</button>
+            <span id="weekLabel">TUẦN 01</span>
+            <button id="nextWeek" class="arrow-btn" aria-label="Tuần sau">→</button>
+          </div>
+        </div>
+        <div class="day-strip" id="dayStrip"></div>
+      </section>
+
+      <section class="workout-section">
+        <div class="workout-title-row">
+          <div>
+            <p class="eyebrow" id="dayEyebrow">NGÀY 01 / 56</p>
+            <h2 id="dayTitle">Bắt đầu hành trình</h2>
+            <p id="dayDescription" class="day-description"></p>
+          </div>
+          <div class="day-status" id="dayStatus"><span></span> CHƯA HOÀN THÀNH</div>
+        </div>
+        <div class="workout-layout">
+          <div class="exercise-list" id="exerciseList"></div>
+          <aside class="side-panel">
+            <div class="side-image"></div>
+            <p class="eyebrow">NHẮC NHỞ</p>
+            <h3>Chất lượng<br>hơn số lượng.</h3>
+            <p class="side-copy">Khởi động kỹ, giữ kỹ thuật đúng và nghỉ khi cơ thể cần. Đừng cố tập bù bằng cách ép bản thân quá sức.</p>
+            <div class="side-time"><span>⏱</span> KHUNG GIỜ 05:00–05:30</div>
+          </aside>
+        </div>
+        <div class="day-actions">
+          <button id="resetDay" class="text-button">Đặt lại ngày này</button>
+          <span id="dayProgressText">0 / 0 mục hoàn thành</span>
+          <button id="finishDay" class="primary-button">Hoàn thành ngày <span>↗</span></button>
+        </div>
+      </section>
+
+      <section class="journey-note">
+        <span class="note-icon">✦</span>
+        <p><strong>Không cần hoàn hảo. Chỉ cần đều đặn.</strong><br>Tiến độ của hai hồ sơ được lưu riêng trên thiết bị này.</p>
+      </section>
+    </main>
+
+    <footer>WARRIOR LOG <span>·</span> 56 DAYS <span>·</span> BUILT FOR CONSISTENCY</footer>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
