@@ -55,13 +55,18 @@ function loadState(){
 function saveState(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}
 function weekFor(day){return Math.floor((day-1)/7)+1}
 function phaseFor(week){return Math.floor((week-1)/2)}
+function intensityKey(day,key){
+  const base=PROGRESSION[phaseFor(weekFor(day))][key];
+  return key+"_"+base[0]+"x"+base[1];
+}
 function getExercises(day){
   const dayData=DAYS[weekdayIndex(day)], phase=PROGRESSION[phaseFor(weekFor(day))];
   const custom=state[selectedProfile].__exerciseSettings||{};
   return dayData.items.map(key=>{
     if(LABELS[key]){
       const [baseSets,baseReps]=phase[key];
-      const sets=custom[key]?.sets??baseSets, reps=custom[key]?.reps??baseReps;
+      const settings=custom[intensityKey(day,key)]||custom[key]||{};
+      const sets=settings.sets??baseSets, reps=settings.reps??baseReps;
       const shownReps=Number.isInteger(reps)?reps:(reps===2.5?"2–3":reps);
       return {key,name:LABELS[key].name,tag:LABELS[key].tag,sets,unit:LABELS[key].unit,reps:shownReps,detail:sets+" hiệp × "+shownReps+" "+LABELS[key].unit};
     }
@@ -69,15 +74,33 @@ function getExercises(day){
   });
 }
 function dayRecord(day){return state[selectedProfile][day] || {}}
+function isExerciseDone(day,ex){
+  const record=dayRecord(day),count=ex.sets||1;
+  return Array.from({length:count},(_,i)=>!!record[ex.key]?.[i]).every(Boolean);
+}
+function isDayDone(day){return countForDay(day).complete}
+function isIntensityLocked(day,key){
+  const target=intensityKey(day,key);
+  for(let d=1;d<=56;d++){
+    if(intensityKey(d,key)!==target)continue;
+    const ex=getExercises(d).find(item=>item.key===key);
+    if(ex&&isExerciseDone(d,ex))return true;
+  }
+  return false;
+}
 function changeTarget(key,field,value){
+  if(isDayDone(selectedDay)||isIntensityLocked(selectedDay,key))return;
   const profile=state[selectedProfile];profile.__exerciseSettings=profile.__exerciseSettings||{};
-  const current=profile.__exerciseSettings[key]||{};
+  const groupKey=intensityKey(selectedDay,key);
+  const current=profile.__exerciseSettings[groupKey]||profile.__exerciseSettings[key]||{};
   const phase=PROGRESSION[phaseFor(weekFor(selectedDay))][key];
-  profile.__exerciseSettings[key]={sets:current.sets??phase[0],reps:current.reps??phase[1],[field]:value};
-  for(let day=1;day<=56;day++)if(profile[day]?.[key])delete profile[day][key];
+  profile.__exerciseSettings[groupKey]={sets:current.sets??phase[0],reps:current.reps??phase[1],[field]:value};
   saveState();render();
 }
 function setChecked(day,key,index,checked){
+  if(isDayDone(day))return;
+  const ex=getExercises(day).find(item=>item.key===key);
+  if(ex&&isExerciseDone(day,ex))return;
   const profile=state[selectedProfile];
   profile[day]=profile[day]||{};
   profile[day][key]=profile[day][key]||[];
@@ -138,6 +161,7 @@ function renderWorkout(){
     head.append(left,tag);
     if(LABELS[ex.key]){
       const controls=document.createElement("div");controls.className="target-controls";
+      const locked=isDayDone(selectedDay)||isIntensityLocked(selectedDay,ex.key);
       [["sets","SỐ HIỆP",ex.sets,1,8],["reps","SỐ LẦN",Number.isFinite(Number(ex.reps))?Number(ex.reps):2,1,50]].forEach(([field,label,value,min,max])=>{
         const group=document.createElement("div");group.className="target-control";
         const caption=document.createElement("small");caption.textContent=label;
@@ -145,7 +169,7 @@ function renderWorkout(){
         const minus=document.createElement("button");minus.type="button";minus.textContent="−";minus.setAttribute("aria-label","Giảm "+label.toLowerCase());
         const amount=document.createElement("strong");amount.textContent=field==="reps"&&ex.reps==="2–3"?"2–3":value;
         const plus=document.createElement("button");plus.type="button";plus.textContent="+";plus.setAttribute("aria-label","Tăng "+label.toLowerCase());
-        minus.disabled=value<=min;plus.disabled=value>=max;
+        minus.disabled=locked||value<=min;plus.disabled=locked||value>=max;
         minus.addEventListener("click",()=>changeTarget(ex.key,field,Math.max(min,value-1)));
         plus.addEventListener("click",()=>changeTarget(ex.key,field,Math.min(max,value+1)));
         adjust.append(minus,amount,plus);group.append(caption,adjust);controls.appendChild(group);
@@ -156,6 +180,7 @@ function renderWorkout(){
     for(let i=0;i<(ex.sets||1);i++){
       const label=document.createElement("label");label.className="set-item"+(record[ex.key]?.[i]?" checked":"");
       const input=document.createElement("input");input.type="checkbox";input.checked=!!record[ex.key]?.[i];
+      input.disabled=isDayDone(selectedDay)||isExerciseDone(selectedDay,ex);
       input.setAttribute("aria-label",ex.name+" "+(ex.sets>1?"hiệp "+(i+1):"hoàn thành"));
       input.addEventListener("change",e=>setChecked(selectedDay,ex.key,i,e.target.checked));
       const text=document.createElement("span");
@@ -168,11 +193,14 @@ function renderWorkout(){
   status.className="day-status"+(c.complete?" done":"");
   status.innerHTML="<span></span>"+(c.complete?"ĐÃ HOÀN THÀNH":"CHƯA HOÀN THÀNH");
   document.getElementById("dayProgressText").textContent=c.done+" / "+c.total+" mục hoàn thành";
+  document.getElementById("resetDay").disabled=c.complete;
+  document.getElementById("resetDay").title=c.complete?"Ngày đã hoàn thành nên không thể đặt lại.":"";
 }
 document.getElementById("profileSelect").addEventListener("change",e=>{selectedProfile=e.target.value;render()});
 document.getElementById("prevWeek").addEventListener("click",()=>{selectedDay=Math.max(1,selectedDay-7);render()});
 document.getElementById("nextWeek").addEventListener("click",()=>{selectedDay=Math.min(56,selectedDay+7);render()});
 document.getElementById("resetDay").addEventListener("click",()=>{
+  if(isDayDone(selectedDay))return;
   if(!confirm("Đặt lại toàn bộ checklist của ngày này?"))return;
   delete state[selectedProfile][selectedDay];saveState();render();
 });
