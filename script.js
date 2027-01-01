@@ -187,7 +187,18 @@ function renderWake(){
   if(!button||!status||!count)return;
   button.disabled=!!stamp;button.textContent=stamp?"ĐÃ ĐIỂM DANH HÔM NAY":"ĐIỂM DANH – TÔI ĐÃ THỨC DẬY";
   status.textContent=stamp?"Ngày tập "+String(selectedDay).padStart(2,"0")+" · đã điểm danh lúc "+new Intl.DateTimeFormat("vi-VN",{hour:"2-digit",minute:"2-digit"}).format(new Date(stamp)):"Ngày tập "+String(selectedDay).padStart(2,"0")+" · chưa điểm danh";
-  count.textContent=Object.keys(records).length+" ngày đã điểm danh trong thử thách";
+  count.textContent=Object.keys(records).length+" / 56 ngày đã điểm danh";
+  renderWakeCalendar(records);
+}
+function renderWakeCalendar(records){
+  const grid=document.getElementById("wakeCalendar");if(!grid)return;grid.innerHTML="";
+  for(let d=1;d<=56;d++){
+    const date=calendarDate(d),stamp=records[calendarKey(d)],cell=document.createElement("button");
+    cell.type="button";cell.className="wake-day"+(stamp?" checked":"")+(d===selectedDay?" selected":"");
+    cell.innerHTML="<small>"+weekdayNames[weekdayIndex(d)].replace("Thứ ","T")+"</small><strong>"+date.getDate()+"</strong><em>Ngày "+String(d).padStart(2,"0")+"</em>"+(stamp?"<i>✓</i>":"");
+    cell.title=weekdayNames[weekdayIndex(d)]+", "+dateLabel(d)+" · Ngày tập "+d+(stamp?" · Đã điểm danh":" · Chưa điểm danh");
+    cell.addEventListener("click",()=>{selectedDay=d;render()});grid.appendChild(cell);
+  }
 }
 function dayRecord(day){return state[selectedProfile][day] || {}}
 function isExerciseDone(day,ex){
@@ -269,9 +280,9 @@ function renderWeek(){
   const strip=document.getElementById("dayStrip");
   strip.innerHTML="";
   for(let i=0;i<7;i++){
-    const d=start+i,c=countForDay(d),button=document.createElement("button"),checked=!!(state[selectedProfile].__wakeups||{})[calendarKey(d)];
-    button.className="day-chip"+(d===selectedDay?" active":"")+(c.complete?" done":"")+(checked?" attended":"");
-    button.innerHTML="<small>"+weekdayNames[weekdayIndex(d)]+"</small><strong>"+dateLabel(d)+"</strong><em>NGÀY TẬP "+String(d).padStart(2,"0")+"</em><span class=\"day-markers\"><i class=\"workout-marker\" title=\""+(c.complete?"Đã hoàn thành bài tập":"Chưa hoàn thành bài tập")+"\">"+(c.complete?"✓":"T")+"</i><i class=\"wake-marker\" title=\""+(checked?"Đã điểm danh":"Chưa điểm danh")+"\">"+(checked?"✓":"•")+"</i></span>";
+    const d=start+i,c=countForDay(d),button=document.createElement("button");
+    button.className="day-chip"+(d===selectedDay?" active":"")+(c.complete?" done":"");
+    button.innerHTML="<small>"+weekdayNames[weekdayIndex(d)]+"</small><strong>"+dateLabel(d)+"</strong><em>NGÀY TẬP "+String(d).padStart(2,"0")+"</em>";
     button.addEventListener("click",()=>{selectedDay=d;render()});
     strip.appendChild(button);
   }
