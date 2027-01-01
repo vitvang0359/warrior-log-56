@@ -98,3 +98,5 @@ footer span{color:var(--orange);padding:0 8px}
 @media(max-width:390px){.app-shell{padding:0 12px}.hero-copy{padding:25px 19px}h1{font-size:42px}.day-chip strong{font-size:11px}.day-chip{padding:9px 1px}.day-chip em{font-size:6px}.exercise-card{padding:14px}.set-item{padding:7px 8px}}
 
 .target-controls{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 13px;padding:10px;background:#202229;border:1px solid var(--line);border-radius:3px}.target-control{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:145px;flex:1}.target-control>small{font-size:8px;color:var(--muted);font-weight:800;letter-spacing:1px}.target-adjust{display:flex;align-items:center;gap:9px}.target-adjust button{width:25px;height:25px;border:1px solid #454953;background:#292c33;color:var(--text);border-radius:3px;font-size:16px;line-height:1}.target-adjust button:disabled{opacity:.3;cursor:not-allowed}.target-adjust strong{min-width:18px;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+
+.target-adjust button:disabled{opacity:.28;cursor:not-allowed}.text-button:disabled{opacity:.35;cursor:not-allowed;text-decoration:none}
