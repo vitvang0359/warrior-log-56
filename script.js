@@ -57,9 +57,11 @@ function weekFor(day){return Math.floor((day-1)/7)+1}
 function phaseFor(week){return Math.floor((week-1)/2)}
 function getExercises(day){
   const dayData=DAYS[weekdayIndex(day)], phase=PROGRESSION[phaseFor(weekFor(day))];
+  const custom=state[selectedProfile].__exerciseSettings||{};
   return dayData.items.map(key=>{
     if(LABELS[key]){
-      const [sets,reps]=phase[key];
+      const [baseSets,baseReps]=phase[key];
+      const sets=custom[key]?.sets??baseSets, reps=custom[key]?.reps??baseReps;
       const shownReps=Number.isInteger(reps)?reps:(reps===2.5?"2–3":reps);
       return {key,name:LABELS[key].name,tag:LABELS[key].tag,sets,unit:LABELS[key].unit,reps:shownReps,detail:sets+" hiệp × "+shownReps+" "+LABELS[key].unit};
     }
@@ -67,6 +69,14 @@ function getExercises(day){
   });
 }
 function dayRecord(day){return state[selectedProfile][day] || {}}
+function changeTarget(key,field,value){
+  const profile=state[selectedProfile];profile.__exerciseSettings=profile.__exerciseSettings||{};
+  const current=profile.__exerciseSettings[key]||{};
+  const phase=PROGRESSION[phaseFor(weekFor(selectedDay))][key];
+  profile.__exerciseSettings[key]={sets:current.sets??phase[0],reps:current.reps??phase[1],[field]:value};
+  for(let day=1;day<=56;day++)if(profile[day]?.[key])delete profile[day][key];
+  saveState();render();
+}
 function setChecked(day,key,index,checked){
   const profile=state[selectedProfile];
   profile[day]=profile[day]||{};
@@ -126,6 +136,22 @@ function renderWorkout(){
     left.append(title,detail);
     const tag=document.createElement("span");tag.className="exercise-tag";tag.textContent=ex.tag;
     head.append(left,tag);
+    if(LABELS[ex.key]){
+      const controls=document.createElement("div");controls.className="target-controls";
+      [["sets","SỐ HIỆP",ex.sets,1,8],["reps","SỐ LẦN",Number.isFinite(Number(ex.reps))?Number(ex.reps):2,1,50]].forEach(([field,label,value,min,max])=>{
+        const group=document.createElement("div");group.className="target-control";
+        const caption=document.createElement("small");caption.textContent=label;
+        const adjust=document.createElement("div");adjust.className="target-adjust";
+        const minus=document.createElement("button");minus.type="button";minus.textContent="−";minus.setAttribute("aria-label","Giảm "+label.toLowerCase());
+        const amount=document.createElement("strong");amount.textContent=value;
+        const plus=document.createElement("button");plus.type="button";plus.textContent="+";plus.setAttribute("aria-label","Tăng "+label.toLowerCase());
+        minus.disabled=value<=min;plus.disabled=value>=max;
+        minus.addEventListener("click",()=>changeTarget(ex.key,field,Math.max(min,value-1)));
+        plus.addEventListener("click",()=>changeTarget(ex.key,field,Math.min(max,value+1)));
+        adjust.append(minus,amount,plus);group.append(caption,adjust);controls.appendChild(group);
+      });
+      card.append(head,controls);
+    }else card.append(head);
     const sets=document.createElement("div");sets.className="set-list";
     for(let i=0;i<(ex.sets||1);i++){
       const label=document.createElement("label");label.className="set-item"+(record[ex.key]?.[i]?" checked":"");
@@ -136,7 +162,7 @@ function renderWorkout(){
       text.textContent=ex.sets>1?("Hiệp "+(i+1)+" · "+ex.reps+" "+ex.unit):ex.unit;
       label.append(input,text);sets.appendChild(label);
     }
-    card.append(head,sets);list.appendChild(card);
+    card.append(sets);list.appendChild(card);
   });
   const c=countForDay(selectedDay),status=document.getElementById("dayStatus");
   status.className="day-status"+(c.complete?" done":"");
