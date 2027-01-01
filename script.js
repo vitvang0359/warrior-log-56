@@ -21,11 +21,11 @@ const LABELS = {
   jump:{name:"Bật xa tại chỗ",unit:"lần",tag:"SỨC BẬT"}
 };
 const SIMPLE = {
-  rope:{name:"Nhảy dây",detail:"5 phút",tag:"CARDIO",sets:1,unit:"5 phút"},
-  cycle15:{name:"Đạp xe",detail:"15 phút",tag:"CARDIO",sets:1,unit:"15 phút"},
-  cycle10:{name:"Đạp xe nhẹ",detail:"10 phút",tag:"PHỤC HỒI",sets:1,unit:"10 phút"},
+  rope:{name:"Nhảy dây",detail:"5 phút",tag:"CARDIO",sets:1,unit:"5 phút",minutes:5},
+  cycle15:{name:"Đạp xe",detail:"15 phút",tag:"CARDIO",sets:1,unit:"15 phút",minutes:15},
+  cycle10:{name:"Đạp xe nhẹ",detail:"10 phút",tag:"PHỤC HỒI",sets:1,unit:"10 phút",minutes:10},
   stretch15:{name:"Giãn cơ",detail:"15 phút",tag:"PHỤC HỒI",sets:1,unit:"15 phút"},
-  cycle12:{name:"Đạp xe",detail:"12 phút",tag:"CARDIO",sets:1,unit:"12 phút"},
+  cycle12:{name:"Đạp xe",detail:"12 phút",tag:"CARDIO",sets:1,unit:"12 phút",minutes:12},
   recovery1:{name:"Phục hồi — phần 1",detail:"10 phút",tag:"PHỤC HỒI",sets:1,unit:"10 phút"},
   recovery2:{name:"Phục hồi — phần 2",detail:"10 phút",tag:"PHỤC HỒI",sets:1,unit:"10 phút"},
   recovery3:{name:"Phục hồi — phần 3",detail:"10 phút",tag:"PHỤC HỒI",sets:1,unit:"10 phút"}
@@ -59,18 +59,28 @@ function intensityKey(day,key){
   const base=PROGRESSION[phaseFor(weekFor(day))][key];
   return key+"_"+base[0]+"x"+base[1];
 }
+function timeIntensityKey(key){return key+"_"+SIMPLE[key].minutes+"min";}
 function getExercises(day){
   const dayData=DAYS[weekdayIndex(day)], phase=PROGRESSION[phaseFor(weekFor(day))];
   const custom=state[selectedProfile].__exerciseSettings||{};
+  const snapshots=dayRecord(day).__snapshots||{};
   return dayData.items.map(key=>{
     if(LABELS[key]){
       const [baseSets,baseReps]=phase[key];
       const settings=custom[intensityKey(day,key)]||custom[key]||{};
       const sets=settings.sets??baseSets, reps=settings.reps??baseReps;
       const shownReps=Number.isInteger(reps)?reps:(reps===2.5?"2–3":reps);
-      return {key,name:LABELS[key].name,tag:LABELS[key].tag,sets,unit:LABELS[key].unit,reps:shownReps,detail:sets+" hiệp × "+shownReps+" "+LABELS[key].unit};
+      const ex={key,name:LABELS[key].name,tag:LABELS[key].tag,sets,unit:LABELS[key].unit,reps:shownReps,detail:sets+" hiệp × "+shownReps+" "+LABELS[key].unit};
+      return snapshots[key]||ex;
     }
-    return {key,...SIMPLE[key]};
+    const base=SIMPLE[key];
+    if(base.minutes){
+      const settings=custom[timeIntensityKey(key)]||{};
+      const minutes=settings.minutes??base.minutes;
+      const ex={...base,key,minutes,detail:minutes+" phút",unit:minutes+" phút"};
+      return snapshots[key]||ex;
+    }
+    return snapshots[key]||{key,...base};
   });
 }
 function dayRecord(day){return state[selectedProfile][day] || {}}
@@ -79,22 +89,34 @@ function isExerciseDone(day,ex){
   return Array.from({length:count},(_,i)=>!!record[ex.key]?.[i]).every(Boolean);
 }
 function isDayDone(day){return countForDay(day).complete}
-function isIntensityLocked(day,key){
-  const target=intensityKey(day,key);
-  for(let d=1;d<=56;d++){
-    if(intensityKey(d,key)!==target)continue;
-    const ex=getExercises(d).find(item=>item.key===key);
-    if(ex&&isExerciseDone(d,ex))return true;
+function freezeCompletedExercises(){
+  const profile=state[selectedProfile];
+  let changed=false;
+  for(let day=1;day<=56;day++){
+    const record=profile[day];if(!record)continue;
+    record.__snapshots=record.__snapshots||{};
+    for(const ex of getExercises(day)){
+      if(!record.__snapshots[ex.key]&&isExerciseDone(day,ex)){
+        record.__snapshots[ex.key]={...ex};changed=true;
+      }
+    }
   }
-  return false;
+  if(changed)saveState();
 }
 function changeTarget(key,field,value){
-  if(isDayDone(selectedDay)||isIntensityLocked(selectedDay,key))return;
+  const ex=getExercises(selectedDay).find(item=>item.key===key);
+  if(isDayDone(selectedDay)||(ex&&isExerciseDone(selectedDay,ex)))return;
+  freezeCompletedExercises();
   const profile=state[selectedProfile];profile.__exerciseSettings=profile.__exerciseSettings||{};
-  const groupKey=intensityKey(selectedDay,key);
-  const current=profile.__exerciseSettings[groupKey]||profile.__exerciseSettings[key]||{};
-  const phase=PROGRESSION[phaseFor(weekFor(selectedDay))][key];
-  profile.__exerciseSettings[groupKey]={sets:current.sets??phase[0],reps:current.reps??phase[1],[field]:value};
+  if(LABELS[key]){
+    const groupKey=intensityKey(selectedDay,key);
+    const current=profile.__exerciseSettings[groupKey]||profile.__exerciseSettings[key]||{};
+    const phase=PROGRESSION[phaseFor(weekFor(selectedDay))][key];
+    profile.__exerciseSettings[groupKey]={sets:current.sets??phase[0],reps:current.reps??phase[1],[field]:value};
+  }else if(SIMPLE[key]?.minutes){
+    const groupKey=timeIntensityKey(key),current=profile.__exerciseSettings[groupKey]||{};
+    profile.__exerciseSettings[groupKey]={minutes:current.minutes??SIMPLE[key].minutes,[field]:value};
+  }
   saveState();render();
 }
 function setChecked(day,key,index,checked){
@@ -105,6 +127,11 @@ function setChecked(day,key,index,checked){
   profile[day]=profile[day]||{};
   profile[day][key]=profile[day][key]||[];
   profile[day][key][index]=checked;
+  const updated=getExercises(day).find(item=>item.key===key);
+  if(updated&&isExerciseDone(day,updated)){
+    profile[day].__snapshots=profile[day].__snapshots||{};
+    profile[day].__snapshots[key]={...updated};
+  }
   saveState();render();
 }
 function countForDay(day){
@@ -159,10 +186,11 @@ function renderWorkout(){
     left.append(title,detail);
     const tag=document.createElement("span");tag.className="exercise-tag";tag.textContent=ex.tag;
     head.append(left,tag);
-    if(LABELS[ex.key]){
+    if(LABELS[ex.key]||SIMPLE[ex.key]?.minutes){
       const controls=document.createElement("div");controls.className="target-controls";
-      const locked=isDayDone(selectedDay)||isIntensityLocked(selectedDay,ex.key);
-      [["sets","SỐ HIỆP",ex.sets,1,8],["reps","SỐ LẦN",Number.isFinite(Number(ex.reps))?Number(ex.reps):2,1,50]].forEach(([field,label,value,min,max])=>{
+      const locked=isDayDone(selectedDay)||isExerciseDone(selectedDay,ex);
+      const adjustable=LABELS[ex.key]?[["sets","SỐ HIỆP",ex.sets,1,8],["reps","SỐ LẦN",Number.isFinite(Number(ex.reps))?Number(ex.reps):2,1,50]]:[["minutes","SỐ PHÚT",ex.minutes,1,60]];
+      adjustable.forEach(([field,label,value,min,max])=>{
         const group=document.createElement("div");group.className="target-control";
         const caption=document.createElement("small");caption.textContent=label;
         const adjust=document.createElement("div");adjust.className="target-adjust";
