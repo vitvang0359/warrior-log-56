@@ -151,7 +151,9 @@ function editExercise(key){
   const name=prompt("Tên bài tập:",ex.name);if(name===null)return;
   const setsRaw=prompt("Số hiệp (1–12):",ex.sets||1);if(setsRaw===null)return;
   const sets=Math.max(1,Math.min(12,parseInt(setsRaw,10)||1));
-  const timed=ex.minutes!==undefined||ex.reps===undefined;
+  const wasTimed=ex.minutes!==undefined||ex.reps===undefined||ex.unit==="phút";
+  const typeRaw=prompt("Loại bài tập: nhập 'phút' để tính thời gian hoặc 'rep' để tính số lần:",wasTimed?"phút":"rep");if(typeRaw===null)return;
+  const timed=typeRaw.trim().toLowerCase().startsWith("p");
   const amountRaw=prompt(timed?"Thời lượng (phút):":"Số lần mỗi hiệp:",timed?(ex.minutes||1):(Number.isFinite(Number(ex.reps))?ex.reps:2));if(amountRaw===null)return;
   const amount=Math.max(1,Math.min(180,Number(amountRaw)||1));
   Object.assign(ex,{name:name.trim()||ex.name,sets,tag:ex.tag||"TÙY CHỈNH"});
