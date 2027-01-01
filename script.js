@@ -151,10 +151,10 @@ function editExercise(key){
   const setsRaw=prompt("Số hiệp (1–12):",ex.sets||1);if(setsRaw===null)return;
   const sets=Math.max(1,Math.min(12,parseInt(setsRaw,10)||1));
   const timed=ex.minutes!==undefined||ex.reps===undefined;
-  const amountRaw=prompt(timed?"Thời lượng (phút):":"Số lần mỗi hiệp:",timed?(ex.minutes||1):(ex.reps||1));if(amountRaw===null)return;
+  const amountRaw=prompt(timed?"Thời lượng (phút):":"Số lần mỗi hiệp:",timed?(ex.minutes||1):(Number.isFinite(Number(ex.reps))?ex.reps:2));if(amountRaw===null)return;
   const amount=Math.max(1,Math.min(180,Number(amountRaw)||1));
   Object.assign(ex,{name:name.trim()||ex.name,sets,tag:ex.tag||"TÙY CHỈNH"});
-  if(timed){ex.minutes=amount;ex.unit="phút";ex.detail=amount+" phút";delete ex.reps;}
+  if(timed){ex.minutes=amount;ex.reps=amount;ex.unit="phút";ex.detail=amount+" phút";}
   else{ex.reps=amount;ex.unit="lần";ex.detail=sets+" hiệp × "+amount+" lần";delete ex.minutes;}
   saveState();render();
 }
@@ -165,7 +165,7 @@ function addExercise(){
   const sets=Math.max(1,Math.min(12,parseInt(prompt("Số hiệp:", "3"),10)||1));
   const amount=Math.max(1,Math.min(180,Number(prompt(type.toLowerCase().includes("phút")?"Số phút:":"Số lần mỗi hiệp:","10"))||1));
   const plan=ensurePlan(selectedDay),key="custom_"+Date.now();
-  plan.push({key,name:name.trim(),tag:"TÙY CHỈNH",sets,unit:type.toLowerCase().includes("phút")?"phút":"lần",...(type.toLowerCase().includes("phút")?{minutes:amount,detail:amount+" phút"}:{reps:amount,detail:sets+" hiệp × "+amount+" lần"})});
+  plan.push({key,name:name.trim(),tag:"TÙY CHỈNH",sets,unit:type.toLowerCase().includes("phút")?"phút":"lần",...(type.toLowerCase().includes("phút")?{minutes:amount,reps:amount,detail:amount+" phút"}:{reps:amount,detail:sets+" hiệp × "+amount+" lần"})});
   saveState();render();
 }
 function deleteExercise(key){
