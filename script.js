@@ -35,6 +35,15 @@ let selectedProfile = "person1";
 let selectedDay = 1;
 let state = loadState();
 
+function updateLiveClock(){
+  const now=new Date();
+  const time=document.getElementById("liveTime");
+  const date=document.getElementById("liveDate");
+  if(!time||!date)return;
+  time.textContent=new Intl.DateTimeFormat("vi-VN",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(now);
+  const dateText=new Intl.DateTimeFormat("vi-VN",{weekday:"long",day:"2-digit",month:"2-digit",year:"numeric"}).format(now);
+  date.textContent=dateText.charAt(0).toLocaleUpperCase("vi-VN")+dateText.slice(1);
+}
 function loadState(){
   try{return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {person1:{},person2:{}}}
   catch{return {person1:{},person2:{}}}
@@ -143,3 +152,5 @@ document.getElementById("finishDay").addEventListener("click",()=>{
   alert("Hoàn thành ngày "+selectedDay+"/56. Tiếp tục giữ nhịp nhé!");
 });
 render();
+updateLiveClock();
+setInterval(updateLiveClock,1000);
