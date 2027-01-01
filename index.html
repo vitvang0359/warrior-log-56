@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -85,6 +86,8 @@
         <button id="wakeCheckin" class="primary-button" type="button">ĐIỂM DANH – TÔI ĐÃ THỨC DẬY</button>
       </section>
 
+      <section class="run-section" id="run-section"><div class="section-heading"><div><p class="eyebrow">GPS · CHỈ BẬT KHI CHẠY</p><h2>Chạy bộ</h2></div><span class="run-private">Vị trí không đồng bộ lên tài khoản chung</span></div><div class="run-panel"><div class="run-metrics"><div class="run-distance"><small>QUÃNG ĐƯỜNG</small><strong id="runDistance">0,00 <span>km</span></strong></div><div><small>THỜI GIAN</small><strong id="runDuration">00:00:00</strong></div><div><small>TỐC ĐỘ TB</small><strong id="runPace">—</strong></div></div><p class="run-status" id="runStatus">GPS đang tắt. Nhấn bắt đầu khi mày sẵn sàng chạy.</p><div class="run-actions"><button id="runStart" class="primary-button" type="button">BẮT ĐẦU CHẠY</button><button id="runPause" class="secondary-button" type="button" disabled>TẠM DỪNG</button><button id="runFinish" class="secondary-button" type="button" disabled>KẾT THÚC</button></div><div id="runMap" class="run-map" aria-label="Bản đồ đường chạy"></div><div class="run-history"><div><strong>Lần chạy gần nhất</strong><small id="runLast">Chưa có dữ liệu chạy bộ</small></div><button id="runClear" class="text-button" type="button" disabled>Xóa đường chạy đã lưu trên máy</button></div><p class="run-note">GPS cần được cấp quyền và thường hoạt động tốt hơn ngoài trời. Khi tạm dừng hoặc kết thúc, việc ghi vị trí sẽ dừng. Trình duyệt có thể ngắt GPS khi khóa màn hình.</p></div></section>
+
       <section class="tracker-section">
         <div class="section-heading tracker-heading">
           <div>
@@ -135,6 +138,7 @@
 
     <footer>WARRIOR LOG <span>·</span> 56 DAYS <span>·</span> BUILT FOR CONSISTENCY</footer>
   </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="script.js"></script>
 </body>
