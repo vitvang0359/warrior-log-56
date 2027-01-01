@@ -1,0 +1,145 @@
+const STORAGE_KEY = "warriorLog56_v1";
+const DAYS = [
+  {name:"Sức mạnh nền tảng",desc:"Hít đất, kéo xà và gập bụng.",items:["push","pull","sit"]},
+  {name:"Sức bền",desc:"Nhảy dây và đạp xe ở nhịp độ vừa phải.",items:["rope","cycle15"]},
+  {name:"Sức mạnh & bật nhảy",desc:"Hít đất, kéo xà và bật xa.",items:["push","pull","jump"]},
+  {name:"Phục hồi chủ động",desc:"Đạp xe nhẹ và giãn cơ.",items:["cycle10","stretch15"]},
+  {name:"Sức mạnh nền tảng",desc:"Hít đất, kéo xà và gập bụng.",items:["push","pull","sit"]},
+  {name:"Sức bền & bật nhảy",desc:"Nhảy dây, đạp xe và bật xa.",items:["rope","cycle12","jump"]},
+  {name:"Phục hồi",desc:"Một ngày phục hồi nhẹ nhàng, chia thành 3 phần.",items:["recovery1","recovery2","recovery3"]}
+];
+const PROGRESSION = [
+  {push:[3,12],pull:[3,2],sit:[2,14],jump:[3,3]},
+  {push:[3,13],pull:[3,2],sit:[2,15],jump:[3,4]},
+  {push:[4,11],pull:[3,2.5],sit:[3,12],jump:[4,3]},
+  {push:[4,12],pull:[4,2.5],sit:[3,14],jump:[4,4]}
+];
+const LABELS = {
+  push:{name:"Hít đất",unit:"lần",tag:"THÂN TRÊN"},
+  pull:{name:"Kéo xà",unit:"lần",tag:"THÂN TRÊN"},
+  sit:{name:"Gập bụng",unit:"lần",tag:"CORE"},
+  jump:{name:"Bật xa tại chỗ",unit:"lần",tag:"SỨC BẬT"}
+};
+const SIMPLE = {
+  rope:{name:"Nhảy dây",detail:"5 phút",tag:"CARDIO",sets:1,unit:"5 phút"},
+  cycle15:{name:"Đạp xe",detail:"15 phút",tag:"CARDIO",sets:1,unit:"15 phút"},
+  cycle10:{name:"Đạp xe nhẹ",detail:"10 phút",tag:"PHỤC HỒI",sets:1,unit:"10 phút"},
+  stretch15:{name:"Giãn cơ",detail:"15 phút",tag:"PHỤC HỒI",sets:1,unit:"15 phút"},
+  cycle12:{name:"Đạp xe",detail:"12 phút",tag:"CARDIO",sets:1,unit:"12 phút"},
+  recovery1:{name:"Phục hồi — phần 1",detail:"10 phút",tag:"PHỤC HỒI",sets:1,unit:"10 phút"},
+  recovery2:{name:"Phục hồi — phần 2",detail:"10 phút",tag:"PHỤC HỒI",sets:1,unit:"10 phút"},
+  recovery3:{name:"Phục hồi — phần 3",detail:"10 phút",tag:"PHỤC HỒI",sets:1,unit:"10 phút"}
+};
+const dayNames = ["T2","T3","T4","T5","T6","T7","CN"];
+let selectedProfile = "person1";
+let selectedDay = 1;
+let state = loadState();
+
+function loadState(){
+  try{return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {person1:{},person2:{}}}
+  catch{return {person1:{},person2:{}}}
+}
+function saveState(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}
+function weekFor(day){return Math.floor((day-1)/7)+1}
+function phaseFor(week){return Math.floor((week-1)/2)}
+function getExercises(day){
+  const dayData=DAYS[(day-1)%7], phase=PROGRESSION[phaseFor(weekFor(day))];
+  return dayData.items.map(key=>{
+    if(LABELS[key]){
+      const [sets,reps]=phase[key];
+      const shownReps=Number.isInteger(reps)?reps:(reps===2.5?"2–3":reps);
+      return {key,name:LABELS[key].name,tag:LABELS[key].tag,sets,unit:LABELS[key].unit,reps:shownReps,detail:sets+" hiệp × "+shownReps+" "+LABELS[key].unit};
+    }
+    return {key,...SIMPLE[key]};
+  });
+}
+function dayRecord(day){return state[selectedProfile][day] || {}}
+function setChecked(day,key,index,checked){
+  const profile=state[selectedProfile];
+  profile[day]=profile[day]||{};
+  profile[day][key]=profile[day][key]||[];
+  profile[day][key][index]=checked;
+  saveState();render();
+}
+function countForDay(day){
+  const exercises=getExercises(day),record=dayRecord(day);
+  let total=0,done=0;
+  exercises.forEach(ex=>{for(let i=0;i<(ex.sets||1);i++){total++;if(record[ex.key]?.[i])done++}});
+  return {total,done,complete:total>0&&done===total};
+}
+function render(){
+  renderStats();renderWeek();renderWorkout();
+}
+function renderStats(){
+  let all=0,done=0,sets=0;
+  for(let d=1;d<=56;d++){const c=countForDay(d);all+=c.total;done+=c.done;if(c.complete)sets++}
+  const daysDone=Array.from({length:56},(_,i)=>countForDay(i+1).complete).filter(Boolean).length;
+  const percent=Math.round(daysDone/56*100);
+  document.getElementById("overallBar").style.width=percent+"%";
+  document.getElementById("overallPercent").textContent=percent+"%";
+  document.getElementById("completedDays").textContent=daysDone+" / 56 ngày";
+  document.getElementById("currentDay").textContent=String(selectedDay).padStart(2,"0");
+  document.getElementById("currentWeek").textContent="TUẦN "+String(weekFor(selectedDay)).padStart(2,"0")+" / 08";
+  document.getElementById("completedSets").textContent=done;
+}
+function renderWeek(){
+  const week=weekFor(selectedDay),start=(week-1)*7+1;
+  document.getElementById("weekLabel").textContent="TUẦN "+String(week).padStart(2,"0");
+  document.getElementById("prevWeek").disabled=week===1;
+  document.getElementById("nextWeek").disabled=week===8;
+  const strip=document.getElementById("dayStrip");
+  strip.innerHTML="";
+  for(let i=0;i<7;i++){
+    const d=start+i,c=countForDay(d),button=document.createElement("button");
+    button.className="day-chip"+(d===selectedDay?" active":"")+(c.complete?" done":"");
+    button.innerHTML="<small>"+dayNames[i]+"</small><strong>"+String(d).padStart(2,"0")+"</strong><em>"+(c.complete?"ĐÃ XONG":"NGÀY "+String(d).padStart(2,"0"))+"</em>";
+    button.addEventListener("click",()=>{selectedDay=d;render()});
+    strip.appendChild(button);
+  }
+}
+function renderWorkout(){
+  const week=weekFor(selectedDay),dayIndex=(selectedDay-1)%7,exercises=getExercises(selectedDay),record=dayRecord(selectedDay);
+  document.getElementById("dayEyebrow").textContent="NGÀY "+String(selectedDay).padStart(2,"0")+" / 56";
+  document.getElementById("dayTitle").textContent=DAYS[dayIndex].name;
+  document.getElementById("dayDescription").textContent=DAYS[dayIndex].desc+"  ·  Tuần "+week;
+  const list=document.getElementById("exerciseList");
+  list.innerHTML="";
+  exercises.forEach(ex=>{
+    const card=document.createElement("article");card.className="exercise-card";
+    const head=document.createElement("div");head.className="exercise-head";
+    const left=document.createElement("div");
+    const title=document.createElement("div");title.className="exercise-name";title.textContent=ex.name;
+    const detail=document.createElement("div");detail.className="exercise-detail";detail.textContent=ex.detail||"";
+    left.append(title,detail);
+    const tag=document.createElement("span");tag.className="exercise-tag";tag.textContent=ex.tag;
+    head.append(left,tag);
+    const sets=document.createElement("div");sets.className="set-list";
+    for(let i=0;i<(ex.sets||1);i++){
+      const label=document.createElement("label");label.className="set-item"+(record[ex.key]?.[i]?" checked":"");
+      const input=document.createElement("input");input.type="checkbox";input.checked=!!record[ex.key]?.[i];
+      input.setAttribute("aria-label",ex.name+" "+(ex.sets>1?"hiệp "+(i+1):"hoàn thành"));
+      input.addEventListener("change",e=>setChecked(selectedDay,ex.key,i,e.target.checked));
+      const text=document.createElement("span");
+      text.textContent=ex.sets>1?("Hiệp "+(i+1)+" · "+ex.reps+" "+ex.unit):ex.unit;
+      label.append(input,text);sets.appendChild(label);
+    }
+    card.append(head,sets);list.appendChild(card);
+  });
+  const c=countForDay(selectedDay),status=document.getElementById("dayStatus");
+  status.className="day-status"+(c.complete?" done":"");
+  status.innerHTML="<span></span>"+(c.complete?"ĐÃ HOÀN THÀNH":"CHƯA HOÀN THÀNH");
+  document.getElementById("dayProgressText").textContent=c.done+" / "+c.total+" mục hoàn thành";
+}
+document.getElementById("profileSelect").addEventListener("change",e=>{selectedProfile=e.target.value;render()});
+document.getElementById("prevWeek").addEventListener("click",()=>{selectedDay=Math.max(1,selectedDay-7);render()});
+document.getElementById("nextWeek").addEventListener("click",()=>{selectedDay=Math.min(56,selectedDay+7);render()});
+document.getElementById("resetDay").addEventListener("click",()=>{
+  if(!confirm("Đặt lại toàn bộ checklist của ngày này?"))return;
+  delete state[selectedProfile][selectedDay];saveState();render();
+});
+document.getElementById("finishDay").addEventListener("click",()=>{
+  const c=countForDay(selectedDay);
+  if(!c.complete){alert("Mày hãy tích hoàn thành tất cả các hiệp và mục trong ngày trước nhé.");return}
+  alert("Hoàn thành ngày "+selectedDay+"/56. Tiếp tục giữ nhịp nhé!");
+});
+render();
