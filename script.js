@@ -42,6 +42,7 @@ const weekdayNames = ["Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sá
 function calendarDate(day){const date=new Date(PROGRAM_START);date.setDate(date.getDate()+day-1);return date;}
 function weekdayIndex(day){return (calendarDate(day).getDay()+6)%7;}
 function dateLabel(day){return new Intl.DateTimeFormat("vi-VN",{day:"2-digit",month:"2-digit"}).format(calendarDate(day));}
+function calendarKey(day){return localDateKey(calendarDate(day));}
 let selectedProfile = "person1";
 let selectedDay = 1;
 let state = loadState();
@@ -176,17 +177,17 @@ function deleteExercise(key){
 }
 function localDateKey(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,"0"),d=String(date.getDate()).padStart(2,"0");return y+"-"+m+"-"+d;}
 function toggleWakeCheckin(){
-  const profile=state[selectedProfile],key=localDateKey();profile.__wakeups=profile.__wakeups||{};
+  const profile=state[selectedProfile],key=calendarKey(selectedDay);profile.__wakeups=profile.__wakeups||{};
   if(profile.__wakeups[key]){alert("Hôm nay đã điểm danh rồi nhé.");return;}
   profile.__wakeups[key]=new Date().toISOString();saveState();renderWake();
 }
 function renderWake(){
-  const profile=state[selectedProfile],records=profile.__wakeups||{},today=localDateKey(),stamp=records[today];
+  const profile=state[selectedProfile],records=profile.__wakeups||{},today=calendarKey(selectedDay),stamp=records[today];
   const button=document.getElementById("wakeCheckin"),status=document.getElementById("wakeStatus"),count=document.getElementById("wakeCount");
   if(!button||!status||!count)return;
   button.disabled=!!stamp;button.textContent=stamp?"ĐÃ ĐIỂM DANH HÔM NAY":"ĐIỂM DANH – TÔI ĐÃ THỨC DẬY";
-  status.textContent=stamp?"Đã điểm danh lúc "+new Intl.DateTimeFormat("vi-VN",{hour:"2-digit",minute:"2-digit"}).format(new Date(stamp)):"Chưa điểm danh hôm nay";
-  count.textContent=Object.keys(records).length+" ngày đã điểm danh";
+  status.textContent=stamp?"Ngày tập "+String(selectedDay).padStart(2,"0")+" · đã điểm danh lúc "+new Intl.DateTimeFormat("vi-VN",{hour:"2-digit",minute:"2-digit"}).format(new Date(stamp)):"Ngày tập "+String(selectedDay).padStart(2,"0")+" · chưa điểm danh";
+  count.textContent=Object.keys(records).length+" ngày đã điểm danh trong thử thách";
 }
 function dayRecord(day){return state[selectedProfile][day] || {}}
 function isExerciseDone(day,ex){
@@ -268,9 +269,9 @@ function renderWeek(){
   const strip=document.getElementById("dayStrip");
   strip.innerHTML="";
   for(let i=0;i<7;i++){
-    const d=start+i,c=countForDay(d),button=document.createElement("button");
-    button.className="day-chip"+(d===selectedDay?" active":"")+(c.complete?" done":"");
-    button.innerHTML="<small>"+weekdayNames[weekdayIndex(d)]+"</small><strong>"+dateLabel(d)+"</strong><em>"+(c.complete?"ĐÃ XONG":"NGÀY "+String(d).padStart(2,"0"))+"</em>";
+    const d=start+i,c=countForDay(d),button=document.createElement("button"),checked=!!(state[selectedProfile].__wakeups||{})[calendarKey(d)];
+    button.className="day-chip"+(d===selectedDay?" active":"")+(c.complete?" done":"")+(checked?" attended":"");
+    button.innerHTML="<small>"+weekdayNames[weekdayIndex(d)]+"</small><strong>"+dateLabel(d)+"</strong><em>NGÀY TẬP "+String(d).padStart(2,"0")+"</em><span class=\"day-markers\"><i class=\"workout-marker\" title=\""+(c.complete?"Đã hoàn thành bài tập":"Chưa hoàn thành bài tập")+"\">"+(c.complete?"✓":"T")+"</i><i class=\"wake-marker\" title=\""+(checked?"Đã điểm danh":"Chưa điểm danh")+"\">"+(checked?"✓":"•")+"</i></span>";
     button.addEventListener("click",()=>{selectedDay=d;render()});
     strip.appendChild(button);
   }
