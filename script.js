@@ -30,7 +30,11 @@ const SIMPLE = {
   recovery2:{name:"Phục hồi — phần 2",detail:"10 phút",tag:"PHỤC HỒI",sets:1,unit:"10 phút"},
   recovery3:{name:"Phục hồi — phần 3",detail:"10 phút",tag:"PHỤC HỒI",sets:1,unit:"10 phút"}
 };
-const dayNames = ["T2","T3","T4","T5","T6","T7","CN"];
+const PROGRAM_START = new Date(2027,0,1);
+const weekdayNames = ["Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy","Chủ Nhật"];
+function calendarDate(day){const date=new Date(PROGRAM_START);date.setDate(date.getDate()+day-1);return date;}
+function weekdayIndex(day){return (calendarDate(day).getDay()+6)%7;}
+function dateLabel(day){return new Intl.DateTimeFormat("vi-VN",{day:"2-digit",month:"2-digit"}).format(calendarDate(day));}
 let selectedProfile = "person1";
 let selectedDay = 1;
 let state = loadState();
@@ -52,7 +56,7 @@ function saveState(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}
 function weekFor(day){return Math.floor((day-1)/7)+1}
 function phaseFor(week){return Math.floor((week-1)/2)}
 function getExercises(day){
-  const dayData=DAYS[(day-1)%7], phase=PROGRESSION[phaseFor(weekFor(day))];
+  const dayData=DAYS[weekdayIndex(day)], phase=PROGRESSION[phaseFor(weekFor(day))];
   return dayData.items.map(key=>{
     if(LABELS[key]){
       const [sets,reps]=phase[key];
@@ -101,14 +105,14 @@ function renderWeek(){
   for(let i=0;i<7;i++){
     const d=start+i,c=countForDay(d),button=document.createElement("button");
     button.className="day-chip"+(d===selectedDay?" active":"")+(c.complete?" done":"");
-    button.innerHTML="<small>"+dayNames[i]+"</small><strong>"+String(d).padStart(2,"0")+"</strong><em>"+(c.complete?"ĐÃ XONG":"NGÀY "+String(d).padStart(2,"0"))+"</em>";
+    button.innerHTML="<small>"+weekdayNames[weekdayIndex(d)]+"</small><strong>"+dateLabel(d)+"</strong><em>"+(c.complete?"ĐÃ XONG":"NGÀY "+String(d).padStart(2,"0"))+"</em>";
     button.addEventListener("click",()=>{selectedDay=d;render()});
     strip.appendChild(button);
   }
 }
 function renderWorkout(){
-  const week=weekFor(selectedDay),dayIndex=(selectedDay-1)%7,exercises=getExercises(selectedDay),record=dayRecord(selectedDay);
-  document.getElementById("dayEyebrow").textContent="NGÀY "+String(selectedDay).padStart(2,"0")+" / 56";
+  const week=weekFor(selectedDay),dayIndex=weekdayIndex(selectedDay),exercises=getExercises(selectedDay),record=dayRecord(selectedDay);
+  document.getElementById("dayEyebrow").textContent=weekdayNames[dayIndex].toUpperCase()+" · "+dateLabel(selectedDay)+" · NGÀY "+String(selectedDay).padStart(2,"0")+" / 56";
   document.getElementById("dayTitle").textContent=DAYS[dayIndex].name;
   document.getElementById("dayDescription").textContent=DAYS[dayIndex].desc+"  ·  Tuần "+week;
   const list=document.getElementById("exerciseList");
