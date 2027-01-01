@@ -1,4 +1,11 @@
 const STORAGE_KEY = "warriorLog56_v1";
+const SUPABASE_URL = "https://ygroekhnureotcfizpol.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Oct9a3lDVhzb2xeNM9UOdw_W-5VHS8z";
+const supabaseClient = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY);
+let cloudReady = false;
+let cloudApplying = false;
+let cloudSaveTimer = null;
+let cloudChannel = null;
 const DAYS = [
   {name:"Sức mạnh nền tảng",desc:"Hít đất, kéo xà và gập bụng.",items:["push","pull","sit"]},
   {name:"Sức bền",desc:"Nhảy dây và đạp xe ở nhịp độ vừa phải.",items:["rope","cycle15"]},
@@ -52,7 +59,64 @@ function loadState(){
   try{return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {person1:{},person2:{}}}
   catch{return {person1:{},person2:{}}}
 }
-function saveState(){localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}
+function saveState(){
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+  if(!cloudReady||cloudApplying||!supabaseClient)return;
+  clearTimeout(cloudSaveTimer);
+  cloudSaveTimer=setTimeout(async()=>{
+    const {error}=await supabaseClient.from("workout_shared_state").upsert({
+      id:"shared",data:state,updated_at:new Date().toISOString()
+    },{onConflict:"id"});
+    if(error){console.error("Cloud save failed:",error);setSyncStatus("Chưa đồng bộ — sẽ thử lại khi có thay đổi",true);}
+    else setSyncStatus("Đã đồng bộ dữ liệu",false);
+  },250);
+}
+function normalizeCloudState(data){
+  if(!data||typeof data!=="object")return {person1:{},person2:{}};
+  return {
+    person1:data.person1&&typeof data.person1==="object"?data.person1:{},
+    person2:data.person2&&typeof data.person2==="object"?data.person2:{}
+  };
+}
+function setSyncStatus(message,error=false){
+  const el=document.getElementById("syncStatus");
+  if(!el)return;
+  el.textContent=message;
+  el.classList.toggle("sync-error",error);
+}
+async function initCloudSync(){
+  if(!supabaseClient){setSyncStatus("Không tải được kết nối đồng bộ",true);return;}
+  setSyncStatus("Đang tải dữ liệu chung...");
+  const {data,error}=await supabaseClient.from("workout_shared_state").select("data").eq("id","shared").maybeSingle();
+  if(error){console.error("Cloud load failed:",error);setSyncStatus("Không tải được dữ liệu — kiểm tra kết nối",true);return;}
+  if(data?.data){
+    state=normalizeCloudState(data.data);
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+  }else{
+    state=normalizeCloudState(loadState());
+    const {error:insertError}=await supabaseClient.from("workout_shared_state").upsert({
+      id:"shared",data:state,updated_at:new Date().toISOString()
+    },{onConflict:"id"});
+    if(insertError){console.error("Initial cloud save failed:",insertError);setSyncStatus("Không thể khởi tạo dữ liệu chung",true);return;}
+  }
+  cloudReady=true;
+  render();
+  setSyncStatus("Đã kết nối — dữ liệu đang đồng bộ");
+  cloudChannel=supabaseClient.channel("warrior-log-shared-state")
+    .on("postgres_changes",{event:"UPDATE",schema:"public",table:"workout_shared_state",filter:"id=eq.shared"},payload=>{
+      if(!payload.new?.data)return;
+      cloudApplying=true;
+      state=normalizeCloudState(payload.new.data);
+      localStorage.setItem(STORAGE_KEY,JSON.stringify(state));
+      render();
+      cloudApplying=false;
+      setSyncStatus("Đã nhận cập nhật mới");
+    })
+    .subscribe(status=>{
+      if(status==="SUBSCRIBED")setSyncStatus("Đã kết nối — dữ liệu đang đồng bộ");
+      else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT")setSyncStatus("Mất kết nối đồng bộ — đang chờ kết nối lại",true);
+    });
+}
 function weekFor(day){return Math.floor((day-1)/7)+1}
 function phaseFor(week){return Math.floor((week-1)/2)}
 function intensityKey(day,key){
@@ -240,3 +304,4 @@ document.getElementById("finishDay").addEventListener("click",()=>{
 render();
 updateLiveClock();
 setInterval(updateLiveClock,1000);
+initCloudSync();
