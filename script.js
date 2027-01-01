@@ -125,27 +125,68 @@ function intensityKey(day,key){
 }
 function timeIntensityKey(key){return key+"_"+SIMPLE[key].minutes+"min";}
 function getExercises(day){
-  const dayData=DAYS[weekdayIndex(day)], phase=PROGRESSION[phaseFor(weekFor(day))];
-  const custom=state[selectedProfile].__exerciseSettings||{};
-  const snapshots=dayRecord(day).__snapshots||{};
+  const profile=state[selectedProfile], snapshots=dayRecord(day).__snapshots||{};
+  if(Array.isArray(profile.__plans?.[day]))return profile.__plans[day].map(ex=>snapshots[ex.key]||ex);
+  const dayData=DAYS[weekdayIndex(day)],phase=PROGRESSION[phaseFor(weekFor(day))],custom=profile.__exerciseSettings||{};
   return dayData.items.map(key=>{
     if(LABELS[key]){
-      const [baseSets,baseReps]=phase[key];
-      const settings=custom[intensityKey(day,key)]||custom[key]||{};
-      const sets=settings.sets??baseSets, reps=settings.reps??baseReps;
-      const shownReps=Number.isInteger(reps)?reps:(reps===2.5?"2–3":reps);
-      const ex={key,name:LABELS[key].name,tag:LABELS[key].tag,sets,unit:LABELS[key].unit,reps:shownReps,detail:sets+" hiệp × "+shownReps+" "+LABELS[key].unit};
-      return snapshots[key]||ex;
+      const [baseSets,baseReps]=phase[key],settings=custom[intensityKey(day,key)]||custom[key]||{};
+      const sets=settings.sets??baseSets,reps=settings.reps??baseReps,shownReps=Number.isInteger(reps)?reps:(reps===2.5?"2–3":reps);
+      return snapshots[key]||{key,name:LABELS[key].name,tag:LABELS[key].tag,sets,unit:LABELS[key].unit,reps:shownReps,detail:sets+" hiệp × "+shownReps+" "+LABELS[key].unit};
     }
     const base=SIMPLE[key];
-    if(base.minutes){
-      const settings=custom[timeIntensityKey(key)]||{};
-      const minutes=settings.minutes??base.minutes;
-      const ex={...base,key,minutes,detail:minutes+" phút",unit:minutes+" phút"};
-      return snapshots[key]||ex;
-    }
+    if(base.minutes){const minutes=custom[timeIntensityKey(key)]?.minutes??base.minutes;return snapshots[key]||{...base,key,minutes,detail:minutes+" phút",unit:"phút"};}
     return snapshots[key]||{key,...base};
   });
+}
+function ensurePlan(day){
+  const profile=state[selectedProfile];profile.__plans=profile.__plans||{};
+  if(!Array.isArray(profile.__plans[day]))profile.__plans[day]=getExercises(day).map(ex=>({...ex}));
+  return profile.__plans[day];
+}
+function editExercise(key){
+  if(isDayDone(selectedDay))return;
+  const plan=ensurePlan(selectedDay),ex=plan.find(x=>x.key===key);if(!ex)return;
+  const name=prompt("Tên bài tập:",ex.name);if(name===null)return;
+  const setsRaw=prompt("Số hiệp (1–12):",ex.sets||1);if(setsRaw===null)return;
+  const sets=Math.max(1,Math.min(12,parseInt(setsRaw,10)||1));
+  const timed=ex.minutes!==undefined||ex.reps===undefined;
+  const amountRaw=prompt(timed?"Thời lượng (phút):":"Số lần mỗi hiệp:",timed?(ex.minutes||1):(ex.reps||1));if(amountRaw===null)return;
+  const amount=Math.max(1,Math.min(180,Number(amountRaw)||1));
+  Object.assign(ex,{name:name.trim()||ex.name,sets,tag:ex.tag||"TÙY CHỈNH"});
+  if(timed){ex.minutes=amount;ex.unit="phút";ex.detail=amount+" phút";delete ex.reps;}
+  else{ex.reps=amount;ex.unit="lần";ex.detail=sets+" hiệp × "+amount+" lần";delete ex.minutes;}
+  saveState();render();
+}
+function addExercise(){
+  if(isDayDone(selectedDay))return;
+  const name=prompt("Tên bài tập mới:");if(!name?.trim())return;
+  const type=prompt("Nhập 'lần' nếu tính số lần, hoặc 'phút' nếu tính thời gian:","lần");if(type===null)return;
+  const sets=Math.max(1,Math.min(12,parseInt(prompt("Số hiệp:", "3"),10)||1));
+  const amount=Math.max(1,Math.min(180,Number(prompt(type.toLowerCase().includes("phút")?"Số phút:":"Số lần mỗi hiệp:","10"))||1));
+  const plan=ensurePlan(selectedDay),key="custom_"+Date.now();
+  plan.push({key,name:name.trim(),tag:"TÙY CHỈNH",sets,unit:type.toLowerCase().includes("phút")?"phút":"lần",...(type.toLowerCase().includes("phút")?{minutes:amount,detail:amount+" phút"}:{reps:amount,detail:sets+" hiệp × "+amount+" lần"})});
+  saveState();render();
+}
+function deleteExercise(key){
+  if(isDayDone(selectedDay))return;
+  const ex=getExercises(selectedDay).find(x=>x.key===key);if(!ex||!confirm("Xóa bài tập “"+ex.name+"” khỏi ngày này?"))return;
+  const plan=ensurePlan(selectedDay);state[selectedProfile][selectedDay]&&delete state[selectedProfile][selectedDay][key];
+  state[selectedProfile].__plans[selectedDay]=plan.filter(x=>x.key!==key);saveState();render();
+}
+function localDateKey(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,"0"),d=String(date.getDate()).padStart(2,"0");return y+"-"+m+"-"+d;}
+function toggleWakeCheckin(){
+  const profile=state[selectedProfile],key=localDateKey();profile.__wakeups=profile.__wakeups||{};
+  if(profile.__wakeups[key]){alert("Hôm nay đã điểm danh rồi nhé.");return;}
+  profile.__wakeups[key]=new Date().toISOString();saveState();renderWake();
+}
+function renderWake(){
+  const profile=state[selectedProfile],records=profile.__wakeups||{},today=localDateKey(),stamp=records[today];
+  const button=document.getElementById("wakeCheckin"),status=document.getElementById("wakeStatus"),count=document.getElementById("wakeCount");
+  if(!button||!status||!count)return;
+  button.disabled=!!stamp;button.textContent=stamp?"ĐÃ ĐIỂM DANH HÔM NAY":"ĐIỂM DANH – TÔI ĐÃ THỨC DẬY";
+  status.textContent=stamp?"Đã điểm danh lúc "+new Intl.DateTimeFormat("vi-VN",{hour:"2-digit",minute:"2-digit"}).format(new Date(stamp)):"Chưa điểm danh hôm nay";
+  count.textContent=Object.keys(records).length+" ngày đã điểm danh";
 }
 function dayRecord(day){return state[selectedProfile][day] || {}}
 function isExerciseDone(day,ex){
@@ -205,7 +246,7 @@ function countForDay(day){
   return {total,done,complete:total>0&&done===total};
 }
 function render(){
-  renderStats();renderWeek();renderWorkout();
+  renderStats();renderWeek();renderWorkout();renderWake();
 }
 function renderStats(){
   let all=0,done=0,sets=0;
@@ -250,6 +291,10 @@ function renderWorkout(){
     left.append(title,detail);
     const tag=document.createElement("span");tag.className="exercise-tag";tag.textContent=ex.tag;
     head.append(left,tag);
+    const manage=document.createElement("div");manage.className="exercise-manage";
+    const edit=document.createElement("button");edit.type="button";edit.textContent="Sửa";edit.addEventListener("click",()=>editExercise(ex.key));
+    const remove=document.createElement("button");remove.type="button";remove.textContent="Xóa";remove.addEventListener("click",()=>deleteExercise(ex.key));
+    manage.append(edit,remove);head.appendChild(manage);
     if(LABELS[ex.key]||SIMPLE[ex.key]?.minutes){
       const controls=document.createElement("div");controls.className="target-controls";
       const locked=isDayDone(selectedDay)||isExerciseDone(selectedDay,ex);
@@ -281,6 +326,8 @@ function renderWorkout(){
     }
     card.append(sets);list.appendChild(card);
   });
+  const add=document.getElementById("addExercise");if(add)add.disabled=isDayDone(selectedDay);
+  if(!exercises.length)list.innerHTML='<div class="empty-day">Ngày này chưa có bài tập. Bấm “Thêm bài tập” để tạo lịch.</div>';
   const c=countForDay(selectedDay),status=document.getElementById("dayStatus");
   status.className="day-status"+(c.complete?" done":"");
   status.innerHTML="<span></span>"+(c.complete?"ĐÃ HOÀN THÀNH":"CHƯA HOÀN THÀNH");
@@ -289,6 +336,8 @@ function renderWorkout(){
   document.getElementById("resetDay").title=c.complete?"Ngày đã hoàn thành nên không thể đặt lại.":"";
 }
 document.getElementById("profileSelect").addEventListener("change",e=>{selectedProfile=e.target.value;render()});
+document.getElementById("addExercise").addEventListener("click",addExercise);
+document.getElementById("wakeCheckin").addEventListener("click",toggleWakeCheckin);
 document.getElementById("prevWeek").addEventListener("click",()=>{selectedDay=Math.max(1,selectedDay-7);render()});
 document.getElementById("nextWeek").addEventListener("click",()=>{selectedDay=Math.min(56,selectedDay+7);render()});
 document.getElementById("resetDay").addEventListener("click",()=>{
