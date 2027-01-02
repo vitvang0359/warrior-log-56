@@ -226,7 +226,19 @@ function changeTarget(key,field,value){
   const ex=getExercises(selectedDay).find(item=>item.key===key);
   if(isDayDone(selectedDay)||(ex&&isExerciseDone(selectedDay,ex)))return;
   freezeCompletedExercises();
-  const profile=state[selectedProfile];profile.__exerciseSettings=profile.__exerciseSettings||{};
+  const profile=state[selectedProfile];
+  // If this day already has a custom plan, update that plan directly.
+  if(Array.isArray(profile.__plans?.[selectedDay])){
+    const planned=profile.__plans[selectedDay].find(item=>item.key===key);
+    if(planned){
+      planned[field]=value;
+      if(field==="minutes"){planned.unit="phút";planned.detail=value+" phút";planned.reps=value;}
+      if(field==="reps"){planned.unit="lần";planned.detail=(planned.sets||1)+" hiệp × "+value+" lần";delete planned.minutes;}
+      if(field==="sets"&&planned.reps!==undefined){planned.detail=value+" hiệp × "+planned.reps+" "+(planned.unit||"lần");}
+      saveState();render();return;
+    }
+  }
+  profile.__exerciseSettings=profile.__exerciseSettings||{};
   if(LABELS[key]){
     const groupKey=intensityKey(selectedDay,key);
     const current=profile.__exerciseSettings[groupKey]||profile.__exerciseSettings[key]||{};
